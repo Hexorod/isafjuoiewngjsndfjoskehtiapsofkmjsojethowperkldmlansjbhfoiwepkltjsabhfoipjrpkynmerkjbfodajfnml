@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Password opener + redirect</title>
+  <style>
+    body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; display:flex; align-items:center; justify-content:center; height:100vh; margin:0; background:#f6f7fb; }
+    .card { background:white; padding:24px; border-radius:8px; box-shadow:0 6px 20px rgba(20,30,60,0.08); width:340px; }
+    label { display:block; margin-bottom:8px; font-weight:600; }
+    input[type="password"] { width:100%; padding:10px 12px; font-size:16px; border:1px solid #d7dbe6; border-radius:6px; box-sizing:border-box; }
+    button { margin-top:12px; width:100%; padding:10px 12px; font-size:16px; border-radius:6px; border:0; background:#2563eb; color:white; cursor:pointer; }
+    .msg { margin-top:12px; color:#b91c1c; min-height:18px; font-size:14px; }
+    .hint { margin-top:6px; font-size:13px; color:#666; }
+  </style>
+</head>
+<body>
+  <form class="card" id="pwForm" autocomplete="off" spellcheck="false">
+    <div>
+      <label for="pw">Enter password</label>
+      <input id="pw" name="password" type="password" inputmode="text" autocomplete="new-password" required />
+      <div class="hint">Password is case-sensitive.</div>
+    </div>
+    <button type="submit">Submit</button>
+    <div class="msg" id="msg" aria-live="polite"></div>
+  </form>
+
+  <script>
+    (function () {
+      const CORRECT = "eaterevan"; // correct password (case-sensitive)
+      const TARGET_URL = "https://hexorod.github.io/sitehubwiththechips/";
+      const REDIRECT_URL = "https://classroom.google.com/";
+
+      const form = document.getElementById('pwForm');
+      const input = document.getElementById('pw');
+      const msg = document.getElementById('msg');
+
+      form.addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        msg.textContent = '';
+        const value = input.value || '';
+
+        if (value === CORRECT) {
+          // Attempt to open a new tab and inject an iframe
+          const newWin = window.open('about:blank', '_blank');
+
+          if (newWin) {
+            const html = `
+              <!doctype html>
+              <html>
+                <head>
+                  <meta charset="utf-8" />
+                  <meta name="viewport" content="width=device-width,initial-scale=1" />
+                  <title>Loaded site</title>
+                  <style>
+                    html,body { height:100%; margin:0; }
+                    iframe { width:100%; height:100%; border:0; display:block; }
+                  </style>
+                </head>
+                <body>
+                  <iframe src="${TARGET_URL}" allowfullscreen></iframe>
+                </body>
+              </html>
+            `;
+            newWin.document.open();
+            newWin.document.write(html);
+            newWin.document.close();
+          } else {
+            // If blocked, let the user know (they'll be redirected away shortly)
+            // Note: most browsers require a user gesture to open/popups; this is triggered by the form submit.
+            msg.textContent = 'Popup was blocked by the browser. You will still be redirected.';
+          }
+
+          // Clear the password for safety
+          input.value = '';
+
+          // Redirect the original page to Google Classroom immediately
+          // (This happens whether or not the popup succeeded.)
+          window.location.href = REDIRECT_URL;
+
+        } else {
+          msg.textContent = 'Incorrect password.';
+          input.select();
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
